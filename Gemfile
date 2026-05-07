@@ -65,3 +65,5 @@ gem "vite_rails", "~> 3.10"
 gem "inertia_rails-contrib", "~> 0.6.0"
 
 gem "pundit", "~> 2.5"
+
+gem "csv", "~> 3.3"

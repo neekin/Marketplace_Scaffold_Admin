@@ -14,7 +14,11 @@ class DynamicTableRowSerializer
       next unless @permission_resolver.readable_key?(key)
       next unless source_data.key?(key)
 
-      value = source_data[key]
+      value = if DynamicTableRichTextStore.rich_text_field?(field)
+        DynamicTableRichTextStore.html_for(row, key).presence || source_data[key]
+      else
+        source_data[key]
+      end
       result[key] = @permission_resolver.masked_key?(key) ? self.class.mask_value(value) : value
     end
   end

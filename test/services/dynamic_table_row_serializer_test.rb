@@ -9,6 +9,14 @@ class DynamicTableRowSerializerTest < ActiveSupport::TestCase
     @field_name = DynamicTableField.create!(dynamic_table: @table, key: "name", label: "姓名", field_type: "text", active: true)
     @field_mobile = DynamicTableField.create!(dynamic_table: @table, key: "mobile", label: "手机号", field_type: "text", active: true)
     @field_note = DynamicTableField.create!(dynamic_table: @table, key: "note", label: "备注", field_type: "text", active: true)
+    @field_bio = DynamicTableField.create!(
+      dynamic_table: @table,
+      key: "bio",
+      label: "会员介绍",
+      field_type: "long_text",
+      active: true,
+      field_options: { "rich_text" => true }
+    )
 
     @user = User.create!(
       tenant: @tenant,
@@ -41,6 +49,13 @@ class DynamicTableRowSerializerTest < ActiveSupport::TestCase
       can_export: false,
       masked: false
     )
+    DynamicTableFieldPermission.find_by!(dynamic_table_field: @field_bio, role_name: "ops").update!(
+      can_read: true,
+      can_write: true,
+      can_filter: false,
+      can_export: false,
+      masked: false
+    )
   end
 
   test "only readable fields are returned and masked fields are obfuscated" do
@@ -63,6 +78,30 @@ class DynamicTableRowSerializerTest < ActiveSupport::TestCase
     assert_equal "Alice", payload["name"]
     assert_equal "1*********0", payload["mobile"]
     assert_not payload.key?("note")
+  end
+
+  test "rich text fields are serialized from action text html" do
+    resolver = DynamicTableFieldPermissionResolver.new(
+      user: authorization_context(@user, %w[dynamic_tables:view]),
+      dynamic_table: @table
+    )
+    serializer = DynamicTableRowSerializer.new(permission_resolver: resolver)
+    row = DynamicTableRow.create!(
+      dynamic_table: @table,
+      data: {
+        "bio" => {
+          "rich_text" => true,
+          "plain_text" => "旧摘要"
+        }
+      },
+      created_by_user: @user,
+      updated_by_user: @user
+    )
+
+    DynamicTableRichTextStore.assign!(row: row, values: { "bio" => "<div>欢迎 <strong>Alice</strong></div>" })
+    payload = serializer.serialize(row, fields: [@field_bio])
+
+    assert_includes payload["bio"], "<strong>Alice</strong>"
   end
 
   private

@@ -1,6 +1,6 @@
 import { Link, router, usePage } from "@inertiajs/react"
 import type { FormDataConvertible } from "@inertiajs/core"
-import { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import dayjs, { type Dayjs } from "dayjs"
 import {
   AlertOutlined,
@@ -69,6 +69,64 @@ import type {
 } from "./types"
 
 const { Text } = Typography
+
+function RichTextEditor({
+  id,
+  value,
+  placeholder,
+  onChange,
+}: {
+  id: string
+  value?: string
+  placeholder?: string
+  onChange?: (value: string) => void
+}) {
+  const inputId = `${id}-input`
+  const editorRef = useRef<(HTMLElement & { editor?: { loadHTML: (html: string) => void }, value?: string }) | null>(null)
+
+  useEffect(() => {
+    const editor = editorRef.current
+    if (!editor?.editor) return
+    const nextValue = value || ""
+    if ((editor.value || "") === nextValue) return
+
+    editor.editor.loadHTML(nextValue)
+  }, [value])
+
+  return (
+    <div className="admin-rich-text-editor">
+      <input id={inputId} type="hidden" value={value || ""} onChange={() => undefined} />
+      {React.createElement("trix-editor", {
+        ref: editorRef,
+        input: inputId,
+        placeholder,
+        class: "trix-content admin-trix-editor",
+        onTrixChange: (event: Event) => {
+          const editor = event.target as HTMLElement & { value?: string }
+          onChange?.(editor.value || "")
+        },
+      })}
+    </div>
+  )
+}
+
+function stripHtml(value: string): string {
+  return value
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+function renderRichTextPreview(value: string) {
+  return (
+    <div
+      className="admin-rich-text-preview trix-content"
+      dangerouslySetInnerHTML={{ __html: value }}
+    />
+  )
+}
 
 function getOrderStatusColor(status: LatestOrderRecord["status"]): string {
   switch (status) {
@@ -2398,6 +2456,7 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
     max_value?: number
     select_options_text?: string
     allow_multiple?: boolean
+    rich_text?: boolean
     searchable?: boolean
   }>()
   const [editForm] = Form.useForm<{
@@ -2416,6 +2475,7 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
     max_value?: number
     select_options_text?: string
     allow_multiple?: boolean
+    rich_text?: boolean
     searchable?: boolean
   }>()
   const [createRelationForm] = Form.useForm<{
@@ -2597,6 +2657,7 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
       max_value: field.fieldOptions.maxValue,
       select_options_text: field.fieldOptions.selectOptions.join("\n"),
       allow_multiple: field.fieldOptions.allowMultiple,
+      rich_text: field.fieldOptions.richText,
       searchable: field.fieldOptions.searchable,
     })
   }
@@ -3047,6 +3108,7 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
             nullable: true,
             active: true,
             allow_multiple: false,
+            rich_text: false,
             searchable: false,
           }}
           onFinish={(values) => {
@@ -3085,6 +3147,15 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
             </Form.Item>
               <Form.Item name="allow_multiple" label="允许多值/多文件" valuePropName="checked">
                 <Switch />
+              </Form.Item>
+              <Form.Item noStyle shouldUpdate={(previous, current) => previous.field_type !== current.field_type}>
+                {({ getFieldValue }) => (
+                  getFieldValue("field_type") === "long_text" ? (
+                    <Form.Item name="rich_text" label="长文本富文本" valuePropName="checked">
+                      <Switch />
+                    </Form.Item>
+                  ) : null
+                )}
               </Form.Item>
               <Form.Item name="searchable" label="允许搜索" valuePropName="checked">
                 <Switch />
@@ -3175,6 +3246,15 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
             </Form.Item>
             <Form.Item name="allow_multiple" label="允许多值/多文件" valuePropName="checked">
               <Switch />
+            </Form.Item>
+            <Form.Item noStyle shouldUpdate={(previous, current) => previous.field_type !== current.field_type}>
+              {({ getFieldValue }) => (
+                getFieldValue("field_type") === "long_text" ? (
+                  <Form.Item name="rich_text" label="长文本富文本" valuePropName="checked">
+                    <Switch />
+                  </Form.Item>
+                ) : null
+              )}
             </Form.Item>
             <Form.Item name="searchable" label="允许搜索" valuePropName="checked">
               <Switch />
@@ -3978,6 +4058,17 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
       )
     }
 
+    if (field.fieldType === "long_text" && field.fieldOptions.richText) {
+      return (
+        <Form.Item key={`field-${formMode}-${field.id}`} name={field.key} label={field.label} rules={commonRules} extra={field.fieldOptions.helpText}>
+          <RichTextEditor
+            id={`rich-text-${formMode}-${field.id}`}
+            placeholder={placeholder}
+          />
+        </Form.Item>
+      )
+    }
+
     if (field.fieldType === "long_text" || field.fieldType === "json") {
       return (
         <Form.Item key={`field-${formMode}-${field.id}`} name={field.key} label={field.label} rules={commonRules} extra={field.fieldOptions.helpText}>
@@ -4014,6 +4105,9 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
       const fileName = (value as Record<string, unknown>).filename
       return String(fileName || "已上传文件")
     }
+    if (field.fieldType === "long_text" && field.fieldOptions.richText && typeof value === "string") {
+      return stripHtml(value) || "-"
+    }
     if (Array.isArray(value)) {
       return value.join(", ")
     }
@@ -4047,6 +4141,9 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
         if (field.fieldType === "file" && typeof value === "object" && value !== null) {
           const fileName = (value as Record<string, unknown>).filename
           return <Text>{String(fileName || "已上传文件")}</Text>
+        }
+        if (field.fieldType === "long_text" && field.fieldOptions.richText && typeof value === "string") {
+          return renderRichTextPreview(value)
         }
         if (Array.isArray(value)) {
           return <Text>{value.join(", ")}</Text>

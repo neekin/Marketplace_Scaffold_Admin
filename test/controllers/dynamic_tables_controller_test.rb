@@ -166,6 +166,34 @@ class DynamicTablesControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes csv_text.lines.first.to_s, "私密备注"
   end
 
+  test "create row persists rich text fields through action text" do
+    rich_field = DynamicTableField.create!(
+      dynamic_table: @table,
+      key: "description",
+      label: "详情描述",
+      field_type: "long_text",
+      active: true,
+      field_options: { "rich_text" => true }
+    )
+
+    assert_difference("DynamicTableRow.count", 1) do
+      post dynamic_table_rows_path(@table), params: {
+        data: {
+          status: "open",
+          description: "<div>富文本 <strong>正文</strong></div>"
+        },
+        source: "data"
+      }
+    end
+
+    assert_response :redirect
+    row = @table.rows.to_a.find { |candidate| candidate.data.key?(rich_field.key) }
+    assert_not_nil row
+    assert_equal true, row.data.dig(rich_field.key, "rich_text")
+    assert_equal "富文本 正文", row.data.dig(rich_field.key, "plain_text")
+    assert_includes DynamicTableRichTextStore.html_for(row, rich_field.key), "<strong>正文</strong>"
+  end
+
   test "update row preserves non writable existing fields" do
     readonly_field = DynamicTableField.create!(
       dynamic_table: @table,

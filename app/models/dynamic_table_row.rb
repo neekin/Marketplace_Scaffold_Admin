@@ -8,6 +8,7 @@ class DynamicTableRow < ApplicationRecord
   belongs_to :created_by_user, class_name: "User", optional: true
   belongs_to :updated_by_user, class_name: "User", optional: true
   has_many_attached :field_files
+  has_many :rich_text_records, class_name: "ActionText::RichText", as: :record, dependent: :destroy
 
   validate :data_must_be_hash
   validate :unknown_keys_must_be_empty

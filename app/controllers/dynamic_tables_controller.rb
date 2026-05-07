@@ -388,6 +388,7 @@ class DynamicTablesController < InertiaController
       input_data: row_payload.fetch(:data),
       permission_resolver: permission_resolver
     ).call
+    rich_text_payloads = extract_rich_text_payloads!(writable_data)
     uploaded_files = permitted_uploaded_files(permission_resolver: permission_resolver)
 
     row = @dynamic_table.rows.new(data: writable_data)
@@ -395,7 +396,7 @@ class DynamicTablesController < InertiaController
     row.updated_by_user = current_admin_user_record
     row.uploaded_file_field_keys = uploaded_files.keys
 
-    if save_row_with_uploads(row: row, uploaded_files: uploaded_files)
+    if save_row_with_uploads(row: row, uploaded_files: uploaded_files, rich_text_payloads: rich_text_payloads)
       redirect_with_crud_notice(after_row_change_path, action: :create, resource: "数据行")
     else
       redirect_to after_row_change_path, alert: row.errors.full_messages.first
@@ -415,6 +416,7 @@ class DynamicTablesController < InertiaController
       input_data: row_payload.fetch(:data),
       permission_resolver: permission_resolver
     ).call
+    rich_text_payloads = extract_rich_text_payloads!(writable_data)
     uploaded_files = permitted_uploaded_files(permission_resolver: permission_resolver)
     existing_data = @dynamic_table_row.data.is_a?(Hash) ? @dynamic_table_row.data.deep_dup : {}
     merged_data = existing_data.merge(writable_data)
@@ -425,7 +427,7 @@ class DynamicTablesController < InertiaController
     )
     @dynamic_table_row.uploaded_file_field_keys = uploaded_files.keys
 
-    if save_row_with_uploads(row: @dynamic_table_row, uploaded_files: uploaded_files)
+    if save_row_with_uploads(row: @dynamic_table_row, uploaded_files: uploaded_files, rich_text_payloads: rich_text_payloads)
       redirect_with_crud_notice(after_row_change_path, action: :update, resource: "数据行")
     else
       redirect_to after_row_change_path, alert: @dynamic_table_row.errors.full_messages.first
@@ -445,15 +447,21 @@ class DynamicTablesController < InertiaController
     redirect_to after_row_change_path, alert: "删除失败：#{error.message}"
   end
 
-  def save_row_with_uploads(row:, uploaded_files:)
+  def save_row_with_uploads(row:, uploaded_files:, rich_text_payloads: {})
     DynamicTableRow.transaction do
       next false unless row.save
 
       uploaded_payloads = persist_uploaded_files!(row, uploaded_files)
       if uploaded_payloads.present?
+        row.reload
         merged_data = row.data.merge(uploaded_payloads)
         DynamicTableRow.where(id: row.id).update_all(data: merged_data, updated_at: Time.current)
-        row.data = merged_data
+        row.reload
+      end
+
+      if rich_text_payloads.present?
+        DynamicTableRichTextStore.assign!(row: row, values: rich_text_payloads)
+        row.reload
       end
       true
     rescue StandardError => error
@@ -567,7 +575,8 @@ class DynamicTablesController < InertiaController
       :max_value,
       :select_options_text,
       :allow_multiple,
-      :searchable
+      :searchable,
+      :rich_text
     )
     boolean_type = ActiveModel::Type::Boolean.new
     nullable = boolean_type.cast(permitted[:nullable])
@@ -656,6 +665,19 @@ class DynamicTablesController < InertiaController
     persisted_payloads
   end
 
+  def extract_rich_text_payloads!(writable_data)
+    rich_text_keys = DynamicTableRichTextStore.rich_text_field_keys(@dynamic_table)
+    writable_data.each_with_object({}) do |(field_key, value), result|
+      next unless rich_text_keys.include?(field_key)
+
+      result[field_key] = value.to_s
+      writable_data[field_key] = {
+        "rich_text" => true,
+        "plain_text" => ActionText::Content.new(value.to_s).to_plain_text
+      }
+    end
+  end
+
   def available_roles
     current_tenant.users.distinct.order(:role).pluck(:role).compact_blank
   end
@@ -727,6 +749,7 @@ class DynamicTablesController < InertiaController
             minValue: options["min_value"],
             maxValue: options["max_value"],
             allowMultiple: options["allow_multiple"],
+            richText: options["rich_text"],
             searchable: options["searchable"],
             selectOptions: options["select_options"] || [],
             legacyKeys: options["legacy_keys"] || [],
@@ -782,6 +805,7 @@ class DynamicTablesController < InertiaController
       min_value: normalize_decimal(permitted[:min_value]),
       max_value: normalize_decimal(permitted[:max_value]),
       allow_multiple: ActiveModel::Type::Boolean.new.cast(permitted[:allow_multiple]),
+      rich_text: permitted[:field_type] == "long_text" ? ActiveModel::Type::Boolean.new.cast(permitted[:rich_text]) : false,
       searchable: ActiveModel::Type::Boolean.new.cast(permitted[:searchable]),
       select_options: parse_select_options(permitted[:select_options_text])
     }.compact

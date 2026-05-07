@@ -337,6 +337,7 @@ export interface DynamicFieldRecord {
     minValue?: number
     maxValue?: number
     allowMultiple?: boolean
+    richText?: boolean
     searchable?: boolean
     selectOptions: string[]
     legacyKeys?: string[]

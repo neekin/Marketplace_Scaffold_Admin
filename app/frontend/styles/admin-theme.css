@@ -1058,6 +1058,66 @@ body,
   margin: 0;
 }
 
+.admin-rich-text-editor {
+  overflow: hidden;
+  border: 1px solid var(--admin-weak-border);
+  border-radius: var(--admin-control-radius);
+  background: #ffffff;
+}
+
+.admin-rich-text-editor trix-toolbar {
+  display: block;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--admin-weak-border);
+  background: #f8fbff;
+}
+
+.admin-rich-text-editor trix-toolbar .trix-button-group {
+  overflow: hidden;
+  margin: 0 6px 6px 0;
+  border-color: var(--admin-weak-border);
+  border-radius: 8px;
+}
+
+.admin-rich-text-editor trix-toolbar .trix-button {
+  border-color: var(--admin-weak-border);
+  background: #ffffff;
+}
+
+.admin-rich-text-editor trix-toolbar .trix-button.trix-active {
+  background: color-mix(in srgb, var(--admin-brand-primary) 12%, #ffffff);
+  color: var(--admin-brand-primary);
+}
+
+.admin-trix-editor {
+  min-height: 220px;
+  padding: 14px 16px;
+  border: 0;
+  outline: none;
+  color: #0f172a;
+}
+
+.admin-trix-editor:empty:not(:focus)::before {
+  color: #94a3b8;
+}
+
+.admin-rich-text-editor:focus-within {
+  border-color: var(--admin-brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-brand-primary) 14%, transparent);
+}
+
+.admin-rich-text-preview {
+  max-width: 360px;
+  max-height: 96px;
+  overflow: hidden;
+  color: #334155;
+  line-height: 1.6;
+}
+
+.admin-rich-text-preview * {
+  margin-block: 0 6px;
+}
+
 @media (max-width: 1280px) {
   .admin-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

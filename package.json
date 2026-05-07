@@ -10,12 +10,15 @@
     "@inertiajs/react": "^3.0.3",
     "@inertiajs/vite": "^3.0.3",
     "@rails/actioncable": "^8.1.300",
+    "@rails/actiontext": "^8.1.300",
+    "@rails/activestorage": "^8.1.300",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
     "antd": "^6.3.7",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
+    "trix": "^2.1.18",
     "typescript": "^6.0.3"
   },
   "scripts": {

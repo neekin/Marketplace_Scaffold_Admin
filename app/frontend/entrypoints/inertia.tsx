@@ -1,5 +1,11 @@
 import "antd/dist/reset.css"
+import "trix"
+import "@rails/actiontext"
+import "trix/dist/trix.css"
 import { createInertiaApp } from '@inertiajs/react'
+import * as ActiveStorage from "@rails/activestorage"
+
+ActiveStorage.start()
 
 void createInertiaApp({
   pages: "../pages",
