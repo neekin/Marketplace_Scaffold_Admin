@@ -9,9 +9,14 @@ import {
   Tag,
   Typography,
 } from "antd"
+import zhCN from "antd/es/locale/zh_CN"
 import type { ColumnsType } from "antd/es/table"
 import { LockOutlined, SafetyCertificateOutlined } from "@ant-design/icons"
 import { useEffect, useState } from "react"
+import dayjs from "dayjs"
+import "dayjs/locale/zh-cn"
+
+dayjs.locale("zh-cn")
 
 import { SessionCredentialsForm, type SessionFormValues } from "@/admin/SessionCredentialsForm"
 import { GlobalNotificationBridge } from "@/admin/GlobalNotificationBridge"
@@ -104,7 +109,7 @@ export default function LoginPage(props: LoginPageProps) {
   }
 
   return (
-    <ConfigProvider theme={buildThemeConfig(preference)}>
+    <ConfigProvider locale={zhCN} theme={buildThemeConfig(preference)}>
       <AntdApp>
         <GlobalNotificationBridge />
         <Head title={`${props.pageTitle} - ${appName}`} />

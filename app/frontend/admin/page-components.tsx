@@ -876,7 +876,7 @@ export function TenantsPage(props: TenantsPageProps) {
       headerExtra={(
         <Space>
           <Tag color="processing" bordered={false}>Tenant Registry</Tag>
-          <Button type="primary" disabled={!canManageTenants} onClick={openCreateModal}>新建租户</Button>
+          <Button type="primary" disabled={!canManageTenants} onClick={openCreateModal}>新增租户</Button>
         </Space>
       )}
     >
@@ -968,8 +968,9 @@ export function TenantsPage(props: TenantsPageProps) {
       </Card>
 
       <Modal
-        title="新建租户"
+        title="新增租户"
         open={createModalOpen}
+        okText="新增"
         destroyOnClose
         okButtonProps={{ disabled: !canManageTenants }}
         onOk={() => createForm.submit()}
@@ -1015,6 +1016,7 @@ export function TenantsPage(props: TenantsPageProps) {
       <Modal
         title="编辑租户"
         open={editModalOpen}
+        okText="保存"
         destroyOnClose
         okButtonProps={{ disabled: !canManageTenants }}
         onOk={() => editForm.submit()}
@@ -1061,6 +1063,7 @@ export function TenantsPage(props: TenantsPageProps) {
       <Modal
         title={`域名管理${domainsTenant ? ` · ${domainsTenant.name}` : ""}`}
         open={domainsModalOpen}
+        okText="保存"
         destroyOnClose
         okButtonProps={{ disabled: !canManageTenants }}
         onOk={() => domainsForm.submit()}
@@ -1208,6 +1211,7 @@ export function UsersPage(props: UsersPageProps) {
       <Modal
         title="新增用户"
         open={createModalOpen}
+        okText="新增"
         destroyOnClose
         okButtonProps={{ disabled: !canManageUsers }}
         onOk={() => createForm.submit()}
@@ -1262,6 +1266,7 @@ export function UsersPage(props: UsersPageProps) {
       <Modal
         title="编辑用户"
         open={editModalOpen}
+        okText="保存"
         destroyOnClose
         okButtonProps={{ disabled: !canManageUsers }}
         onOk={() => editForm.submit()}
@@ -1687,6 +1692,7 @@ export function RolesPage(props: RolesPageProps) {
       <Modal
         title="新增角色"
         open={createModalOpen}
+        okText="新增"
         destroyOnClose
         okButtonProps={{ disabled: !canManageRoles }}
         onOk={() => createForm.submit()}
@@ -1727,6 +1733,7 @@ export function RolesPage(props: RolesPageProps) {
       <Modal
         title="编辑角色"
         open={editModalOpen}
+        okText="保存"
         destroyOnClose
         okButtonProps={{ disabled: !canManageRoles }}
         onOk={() => editForm.submit()}
@@ -1771,6 +1778,7 @@ export function RolesPage(props: RolesPageProps) {
       <Modal
         title={`权限分配${permissionsRole ? ` · ${permissionsRole.name}` : ""}`}
         open={permissionsModalOpen}
+        okText="保存"
         width={760}
         destroyOnClose
         okButtonProps={{ disabled: !canManageRoles }}
@@ -1835,6 +1843,7 @@ export function RolesPage(props: RolesPageProps) {
       <Modal
         title="新增数据权限规则"
         open={ruleCreateModalOpen}
+        okText="新增"
         width={860}
         destroyOnClose
         okButtonProps={{ disabled: !canManageRoles }}
@@ -1956,6 +1965,7 @@ export function RolesPage(props: RolesPageProps) {
       <Modal
         title={editingRule ? `编辑数据权限规则 #${editingRule.id}` : "编辑数据权限规则"}
         open={ruleEditModalOpen}
+        okText="保存"
         width={860}
         destroyOnClose
         okButtonProps={{ disabled: !canManageRoles }}
@@ -2187,6 +2197,7 @@ export function PermissionsPage(props: PermissionsPageProps) {
       <Modal
         title="新增权限"
         open={createModalOpen}
+        okText="新增"
         destroyOnClose
         okButtonProps={{ disabled: !canManagePermissions }}
         onOk={() => createForm.submit()}
@@ -2227,6 +2238,7 @@ export function PermissionsPage(props: PermissionsPageProps) {
       <Modal
         title="编辑权限"
         open={editModalOpen}
+        okText="保存"
         destroyOnClose
         okButtonProps={{ disabled: !canManagePermissions }}
         onOk={() => editForm.submit()}
@@ -2318,7 +2330,7 @@ export function DynamicTablesIndexPage(props: DynamicTablesPageProps) {
         <Space>
           <Tag color="processing" bordered={false}>Dynamic Table</Tag>
           <Button type="primary" disabled={!canManageDynamicTables} onClick={openCreateModal}>
-            新建动态表
+            新增动态表
           </Button>
         </Space>
       )}
@@ -2329,10 +2341,10 @@ export function DynamicTablesIndexPage(props: DynamicTablesPageProps) {
             <div className="admin-setting-item">
               <div>
                 <Text strong>通过弹窗创建动态表</Text>
-                <Text type="secondary">点击“新建动态表”按钮后填写表名、标识和说明。</Text>
+                <Text type="secondary">点击“新增动态表”按钮后填写表名、标识和说明。</Text>
               </div>
               <Button type="primary" disabled={!canManageDynamicTables} onClick={openCreateModal}>
-                新建动态表
+                新增动态表
               </Button>
             </div>
           </div>
@@ -2403,8 +2415,9 @@ export function DynamicTablesIndexPage(props: DynamicTablesPageProps) {
       </Card>
 
       <Modal
-        title="新建动态表"
+        title="新增动态表"
         open={createModalOpen}
+        okText="新增"
         destroyOnClose
         okButtonProps={{ disabled: !canManageDynamicTables }}
         onOk={() => createForm.submit()}
@@ -2926,7 +2939,7 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
                   <Popconfirm
                     title="确认停用字段？"
                     description="停用后不再接收新写入，但历史数据和权限记录会保留。"
-                    okText="确认"
+                    okText="确认停用"
                     cancelText="取消"
                     onConfirm={() => {
                       if (!canManageDynamicTables) return
@@ -3103,6 +3116,7 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
       <Modal
         title="新增字段（完整属性）"
         open={createFieldModalOpen}
+        okText="新增"
         width={760}
         destroyOnClose
         okButtonProps={{ disabled: !canManageDynamicTables }}
@@ -3206,6 +3220,7 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
       <Modal
         title={editingField ? `编辑字段：${editingField.label}` : "编辑字段"}
         open={Boolean(editingField)}
+        okText="保存"
         width={760}
         destroyOnClose
         okButtonProps={{ disabled: !canManageDynamicTables }}
@@ -3308,6 +3323,7 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
       <Modal
         title="新增表关系"
         open={createRelationModalOpen}
+        okText="新增"
         width={820}
         destroyOnClose
         okButtonProps={{ disabled: !canManageDynamicTables }}
@@ -3394,6 +3410,7 @@ export function DynamicTableFieldsPage(props: DynamicTableFieldsPageProps) {
       <Modal
         title={editingRelation ? `编辑关系：${editingRelation.name}` : "编辑表关系"}
         open={Boolean(editingRelation)}
+        okText="保存"
         width={820}
         destroyOnClose
         okButtonProps={{ disabled: !canManageDynamicTables }}
@@ -4453,6 +4470,7 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
       <Modal
         title="新增数据行"
         open={createModalOpen}
+        okText="新增"
         width={760}
         destroyOnClose
         okButtonProps={{ disabled: !canManageDynamicTables }}

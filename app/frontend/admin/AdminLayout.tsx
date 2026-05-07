@@ -31,8 +31,13 @@ import {
   Space,
   Typography,
 } from "antd"
+import zhCN from "antd/es/locale/zh_CN"
 import type { MenuProps } from "antd"
 import { useEffect, useRef, useState, type JSX, type ReactNode } from "react"
+import dayjs from "dayjs"
+import "dayjs/locale/zh-cn"
+
+dayjs.locale("zh-cn")
 
 import type { AdminIconName } from "@/types"
 import type { AuthUser, SessionState } from "@/types"
@@ -367,7 +372,7 @@ export function AdminLayout(
   }
 
   return (
-    <ConfigProvider theme={buildThemeConfig(preference)}>
+    <ConfigProvider locale={zhCN} theme={buildThemeConfig(preference)}>
       <AntdApp>
         <GlobalNotificationBridge />
         <GlobalNotificationSubscription enabled={notificationSubscriptionEnabled && !!currentUser} />
