@@ -15,10 +15,16 @@ module ApplicationCable
       return reject_unauthorized_connection if auth_payload.blank?
 
       user_id = auth_payload[:user_id] || auth_payload["user_id"]
+      tenant_id = auth_payload[:tenant_id] || auth_payload["tenant_id"]
       session_token = auth_payload[:session_token] || auth_payload["session_token"]
-      user = User.find_by(id: user_id)
+      tenant = TenantResolver.resolve(request.host)
 
-      return reject_unauthorized_connection if user.blank? || session_token.blank?
+      return reject_unauthorized_connection if tenant.blank? || user_id.blank? || session_token.blank?
+
+      user = User.find_by(id: user_id)
+      return reject_unauthorized_connection if user.blank?
+      return reject_unauthorized_connection if tenant_id.to_i != tenant.id && !user.super_admin?
+      return reject_unauthorized_connection if user.tenant_id != tenant.id && !user.super_admin?
       return user if user.session_token_valid?(session_token)
 
       reject_unauthorized_connection

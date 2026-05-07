@@ -8,6 +8,14 @@
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
 
+default_tenant = Tenant.find_or_initialize_by(slug: "platform_default")
+default_tenant.assign_attributes(
+  name: "平台默认租户",
+  active: true,
+  default: true
+)
+default_tenant.save!
+
 demo_users = [
   {
     username: "admin",
@@ -27,7 +35,7 @@ demo_users = [
 
 demo_users.each do |attributes|
   user = User.find_or_initialize_by(username: attributes.fetch(:username))
-  user.assign_attributes(attributes)
+  user.assign_attributes(attributes.merge(tenant: default_tenant))
   user.password = attributes.fetch(:password)
   user.password_confirmation = attributes.fetch(:password)
   user.save!

@@ -196,11 +196,223 @@ export interface NotificationTestAction {
   path: string
 }
 
+export interface MinioSettingPayload {
+  enabled: boolean
+  endpoint: string
+  bucket: string
+  region: string
+  accessKeyId: string
+  secretAccessKey: string
+  secretConfigured: boolean
+  forcePathStyle: boolean
+  ready: boolean
+}
+
 export interface SettingsPageProps extends PageHeaderProps {
   settingGroups: SettingGroup[]
   routeSamples: RouteSample[]
   themeSamples: ThemeSample[]
   notificationTestActions: NotificationTestAction[]
+  minioSetting: MinioSettingPayload
+}
+
+export interface TenantRecord {
+  id: number
+  name: string
+  slug: string
+  active: boolean
+  default: boolean
+  domains: string[]
+  domainCount: number
+  userCount: number
+  dynamicTableCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TenantsPageProps extends PageHeaderProps {
+  tenants: TenantRecord[]
+}
+
+export interface UserRecord {
+  id: number
+  username: string
+  name: string
+  role: string
+  initials: string
+  superAdmin: boolean
+  lastSuperAdmin: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface RoleRecord {
+  id: number
+  name: string
+  key: string
+  description?: string
+  active: boolean
+  system: boolean
+  superAdminRole: boolean
+  lastSuperAdminRole: boolean
+  userCount: number
+  permissionKeys: string[]
+}
+
+export interface DynamicTableOption {
+  id: number
+  name: string
+  slug: string
+  fields: Array<{
+    id: number
+    key: string
+    label: string
+    fieldType: string
+  }>
+}
+
+export interface DataPermissionRuleRecord {
+  id: number
+  roleId: number
+  roleName: string
+  dynamicTableId: number
+  dynamicTableName: string
+  scopeType: "all" | "tenant" | "self" | "role" | "custom_filter"
+  active: boolean
+  priority: number
+  conditionsJson: Record<string, unknown>
+}
+
+export interface PermissionRecord {
+  id: number
+  name: string
+  key: string
+  category: string
+  description?: string
+  roleCount: number
+}
+
+export interface UsersPageProps extends PageHeaderProps {
+  users: UserRecord[]
+  roles: RoleRecord[]
+}
+
+export interface RolesPageProps extends PageHeaderProps {
+  roles: RoleRecord[]
+  permissions: PermissionRecord[]
+  dynamicTables: DynamicTableOption[]
+  dataPermissionRules: DataPermissionRuleRecord[]
+}
+
+export interface PermissionsPageProps extends PageHeaderProps {
+  permissions: PermissionRecord[]
+  roles: RoleRecord[]
+}
+
+export interface DynamicFieldPermissionRecord {
+  id: number
+  roleName: string
+  canRead: boolean
+  canWrite: boolean
+  canFilter: boolean
+  canExport: boolean
+  masked: boolean
+}
+
+export interface DynamicFieldRecord {
+  id: number
+  key: string
+  label: string
+  fieldType: string
+  required: boolean
+  nullable: boolean
+  active: boolean
+  position: number
+  fieldOptions: {
+    placeholder?: string
+    helpText?: string
+    defaultValue?: string
+    minLength?: number
+    maxLength?: number
+    minValue?: number
+    maxValue?: number
+    allowMultiple?: boolean
+    searchable?: boolean
+    selectOptions: string[]
+    legacyKeys?: string[]
+    archivedAt?: string
+  }
+  permissions: DynamicFieldPermissionRecord[]
+}
+
+export interface DynamicRowRecord {
+  id: number
+  data: Record<string, unknown>
+  createdAt: string
+}
+
+export interface DynamicTableRecord {
+  id: number
+  name: string
+  slug: string
+  description?: string
+  schemaVersion: number
+  archived: boolean
+  fieldCount: number
+  rowCount: number
+}
+
+export interface DynamicTableDetailRecord {
+  id: number
+  name: string
+  slug: string
+  description?: string
+  schemaVersion: number
+  archived: boolean
+  fields: DynamicFieldRecord[]
+  relations: Array<{
+    id: number
+    name: string
+    inverseName?: string
+    relationType: string
+    onDeleteStrategy: "restrict" | "nullify" | "cascade"
+    sourceFieldId?: number
+    targetTableId: number
+    targetTableName?: string
+    targetLabelFieldId?: number
+    targetLabelFieldName?: string
+    active: boolean
+    position: number
+  }>
+  rows: DynamicRowRecord[]
+}
+
+export interface DynamicTablesPageProps extends PageHeaderProps {
+  tables: DynamicTableRecord[]
+}
+
+export interface DynamicTableFieldsPageProps extends PageHeaderProps {
+  table: DynamicTableDetailRecord
+  tables: DynamicTableRecord[]
+  availableRoles: string[]
+  relationTypeOptions: string[]
+  relationTargetOptions: DynamicTableOption[]
+  permissionTemplates: {
+    key: string
+    name: string
+    description: string
+  }[]
+}
+
+export interface DynamicTableDataPageProps extends PageHeaderProps {
+  table: DynamicTableDetailRecord
+  tables: DynamicTableRecord[]
+  searchFilters: Record<string, unknown>
+  referenceFieldOptions: Record<string, Array<{ value: number, label: string }>>
+  writableFieldKeys: string[]
+  filterableFieldKeys: string[]
+  exportableFieldKeys: string[]
+  referenceFieldKeys: string[]
 }
 
 export interface ErrorPageAction {

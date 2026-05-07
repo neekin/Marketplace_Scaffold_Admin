@@ -10,7 +10,8 @@ class SessionsController < InertiaController
   def create
     account = User.authenticate_by_credentials(
       username: params[:username],
-      password: params[:password]
+      password: params[:password],
+      tenant: current_tenant
     )
 
     if account
@@ -31,7 +32,8 @@ class SessionsController < InertiaController
   def modal_create
     account = User.authenticate_by_credentials(
       username: params[:username],
-      password: params[:password]
+      password: params[:password],
+      tenant: current_tenant
     )
 
     if account

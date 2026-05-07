@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from "@inertiajs/react"
 import {
   AlertOutlined,
+  ApartmentOutlined,
   AppstoreOutlined,
   BarChartOutlined,
   BellOutlined,
@@ -8,8 +9,11 @@ import {
   LogoutOutlined,
   SettingOutlined,
   ShoppingCartOutlined,
+  TableOutlined,
   TeamOutlined,
   UserOutlined,
+  UserSwitchOutlined,
+  VerifiedOutlined,
 } from "@ant-design/icons"
 import {
   App as AntdApp,
@@ -23,11 +27,12 @@ import {
   Menu,
   Modal,
   Segmented,
+  Spin,
   Space,
   Typography,
 } from "antd"
 import type { MenuProps } from "antd"
-import { useEffect, useState, type JSX, type ReactNode } from "react"
+import { useEffect, useRef, useState, type JSX, type ReactNode } from "react"
 
 import type { AdminIconName } from "@/types"
 import type { AuthUser, SessionState } from "@/types"
@@ -59,6 +64,8 @@ const { RangePicker } = DatePicker
 const { Text, Title } = Typography
 const SESSION_STATUS_URL = "/session/status"
 const MODAL_LOGIN_URL = "/login/modal"
+const GLOBAL_LOADING_DELAY_MS = 180
+const GLOBAL_LOADING_MIN_VISIBLE_MS = 260
 
 const USER_MENU_ITEMS: MenuProps["items"] = [
   { key: "profile", icon: <UserOutlined />, label: "个人中心" },
@@ -99,6 +106,16 @@ function renderNavIcon(iconName: AdminIconName): JSX.Element {
       return <AppstoreOutlined />
     case "analysis":
       return <BarChartOutlined />
+    case "users":
+      return <UserOutlined />
+    case "roles":
+      return <UserSwitchOutlined />
+    case "permissions":
+      return <VerifiedOutlined />
+    case "tenants":
+      return <ApartmentOutlined />
+    case "dynamic_tables":
+      return <TableOutlined />
     case "settings":
       return <SettingOutlined />
   }
@@ -119,10 +136,20 @@ export function AdminLayout(
   const [sessionErrorMessage, setSessionErrorMessage] = useState<string | null>(null)
   const [sessionFormErrors, setSessionFormErrors] = useState<SessionFormErrors>({})
   const [sessionPromptMessage, setSessionPromptMessage] = useState<string>("当前账号已失去登录状态，请重新验证身份。")
+  const [globalLoading, setGlobalLoading] = useState(false)
   const [notificationSubscriptionEnabled, setNotificationSubscriptionEnabled] = useState(
     auth.sessionState === "authenticated",
   )
+  const pendingVisitCountRef = useRef(0)
+  const globalLoadingRef = useRef(false)
+  const showTimerRef = useRef<number | null>(null)
+  const hideTimerRef = useRef<number | null>(null)
+  const loadingShownAtRef = useRef<number | null>(null)
   const activeBrand = getBrandTheme(preference.brand)
+
+  useEffect(() => {
+    globalLoadingRef.current = globalLoading
+  }, [globalLoading])
 
   useEffect(() => {
     writeStoredThemePreference(preference)
@@ -207,6 +234,81 @@ export function AdminLayout(
       window.clearInterval(timerId)
     }
   }, [currentPath])
+
+  useEffect(() => {
+    function clearShowTimer() {
+      if (showTimerRef.current !== null) {
+        window.clearTimeout(showTimerRef.current)
+        showTimerRef.current = null
+      }
+    }
+
+    function clearHideTimer() {
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current)
+        hideTimerRef.current = null
+      }
+    }
+
+    function showLoadingNow() {
+      if (globalLoadingRef.current) return
+      clearHideTimer()
+      loadingShownAtRef.current = Date.now()
+      setGlobalLoading(true)
+    }
+
+    function hideLoadingNow() {
+      clearHideTimer()
+      loadingShownAtRef.current = null
+      setGlobalLoading(false)
+    }
+
+    function handleVisitStart() {
+      pendingVisitCountRef.current += 1
+      clearHideTimer()
+      if (globalLoadingRef.current || showTimerRef.current !== null) return
+
+      showTimerRef.current = window.setTimeout(() => {
+        showTimerRef.current = null
+        if (pendingVisitCountRef.current > 0) {
+          showLoadingNow()
+        }
+      }, GLOBAL_LOADING_DELAY_MS)
+    }
+
+    function handleVisitFinish() {
+      pendingVisitCountRef.current = Math.max(0, pendingVisitCountRef.current - 1)
+      if (pendingVisitCountRef.current > 0) return
+
+      clearShowTimer()
+      if (!globalLoadingRef.current) return
+
+      const elapsed = loadingShownAtRef.current ? Date.now() - loadingShownAtRef.current : 0
+      const remaining = GLOBAL_LOADING_MIN_VISIBLE_MS - elapsed
+      if (remaining <= 0) {
+        hideLoadingNow()
+        return
+      }
+
+      clearHideTimer()
+      hideTimerRef.current = window.setTimeout(() => {
+        hideTimerRef.current = null
+        hideLoadingNow()
+      }, remaining)
+    }
+
+    const removeStartListener = router.on("start", handleVisitStart)
+    const removeFinishListener = router.on("finish", handleVisitFinish)
+
+    return () => {
+      removeStartListener()
+      removeFinishListener()
+      clearShowTimer()
+      clearHideTimer()
+      pendingVisitCountRef.current = 0
+      loadingShownAtRef.current = null
+    }
+  }, [])
 
   const sidebarItems: MenuProps["items"] = adminNavigation.map((item) => ({
     key: item.key,
@@ -402,6 +504,15 @@ export function AdminLayout(
               </Layout>
             </Layout>
           </Layout>
+
+          {globalLoading && (
+            <div className="admin-global-loading-mask">
+              <div className="admin-global-loading-panel">
+                <Spin size="large" />
+                <Text className="admin-global-loading-text">正在加载，请稍候...</Text>
+              </div>
+            </div>
+          )}
 
           <Modal
             open={sessionModalOpen}

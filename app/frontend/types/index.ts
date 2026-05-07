@@ -14,6 +14,11 @@ export type AdminIconName =
   | 'customers'
   | 'channels'
   | 'analysis'
+  | 'users'
+  | 'roles'
+  | 'permissions'
+  | 'tenants'
+  | 'dynamic_tables'
   | 'settings'
 
 export interface AuthUser {
@@ -35,12 +40,18 @@ export interface AdminNavigationItem {
 export interface SharedProps {
   appName: string
   currentPath: string
+  currentTenant: {
+    id: number
+    name: string
+    slug: string
+  } | null
   currentUser: AuthUser | null
   flash: FlashData
   auth: {
     user: AuthUser | null
     sessionState: SessionState
     sessionMessage: string
+    permissions: string[]
   }
   adminNavigation: AdminNavigationItem[]
 }

@@ -1,0 +1,7 @@
+source "https://rubygems.org"
+
+eval_gemfile "Gemfile"
+
+group :development, :test do
+  gem "pg", ">= 1.5"
+end

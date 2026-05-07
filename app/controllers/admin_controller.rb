@@ -2,6 +2,7 @@
 
 class AdminController < InertiaController
   before_action :authenticate_admin_user!
+  before_action :authorize_admin_action!
 
   def dashboard
     render inertia: {
@@ -70,8 +71,20 @@ class AdminController < InertiaController
       settingGroups: setting_groups,
       routeSamples: route_samples,
       themeSamples: theme_samples,
-      notificationTestActions: notification_test_actions
+      notificationTestActions: notification_test_actions,
+      minioSetting: minio_setting_payload
     }
+  end
+
+  def update_minio
+    setting = MinioSetting.save!(minio_setting_params)
+    MinioActiveStorageConfigurator.configure!(setting) if setting.ready?
+
+    redirect_with_crud_notice(settings_path, action: :update, resource: "MinIO 配置")
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to settings_path, alert: error.record.errors.full_messages.first
+  rescue StandardError => error
+    redirect_to settings_path, alert: "保存失败：#{error.message}"
   end
 
   def notification_preview
@@ -100,6 +113,29 @@ class AdminController < InertiaController
   end
 
   private
+
+  def authorize_admin_action!
+    policy_action = case action_name
+    when "dashboard"
+      :dashboard?
+    when "orders"
+      :orders?
+    when "customers"
+      :customers?
+    when "channels"
+      :channels?
+    when "analysis"
+      :analysis?
+    when "settings"
+      :settings?
+    when "update_minio", "notification_preview"
+      "#{action_name}?"
+    else
+      nil
+    end
+
+    authorize :admin_page, policy_action if policy_action
+  end
 
   def kpi_metrics
     [
@@ -313,15 +349,20 @@ class AdminController < InertiaController
     [
       { key: "theme", title: "主题与品牌", summary: "统一品牌色、阴影、圆角和后续深色模式能力", status: "已启用" },
       { key: "routing", title: "服务端路由", summary: "由 Rails + Inertia 驱动页面跳转，便于未来接入权限系统", status: "推荐" },
-      { key: "errors", title: "错误页治理", summary: "404 / 500 页面已接入 Ant Design Result 组件", status: "已配置" }
+      { key: "tenant", title: "租户治理", summary: "支持租户多域名白名单与访问隔离控制", status: "已启用" },
+      { key: "iam", title: "账号与权限体系", summary: "用户、角色、权限三层管理已接入并支持后续扩展", status: "已启用" },
+      { key: "errors", title: "错误页治理", summary: "404 / 500 页面已接入 Ant Design Result 组件", status: "已配置" },
+      { key: "storage", title: "对象存储策略", summary: "动态表文件字段按配置自动选择 MinIO 或本地存储", status: "可配置" }
     ]
   end
 
   def route_samples
     [
       { key: "dashboard", label: "Dashboard", path: dashboard_path, description: "管理首页与导航主入口" },
-      { key: "orders", label: "Orders", path: orders_path, description: "订单中心示例页" },
-      { key: "customers", label: "Customers", path: customers_path, description: "客户管理示例页" },
+      { key: "users", label: "Users", path: users_path, description: "用户管理与账号维护" },
+      { key: "roles", label: "Roles", path: roles_path, description: "角色管理与权限分配" },
+      { key: "permissions", label: "Permissions", path: permissions_path, description: "权限点定义维护" },
+      { key: "tenants", label: "Tenants", path: tenants_path, description: "租户管理与域名白名单配置" },
       { key: "404", label: "404", path: page_not_found_path, description: "访问不存在资源时的错误页" },
       { key: "500", label: "500", path: page_internal_error_path, description: "服务异常时的错误页预览" }
     ]
@@ -346,5 +387,34 @@ class AdminController < InertiaController
     ].map do |action|
       action.merge(path: settings_notification_preview_path(action.fetch(:kind)))
     end
+  end
+
+  def minio_setting_payload
+    MinioSetting.load.to_frontend
+  end
+
+  def minio_setting_params
+    current_setting = MinioSetting.load
+    permitted = params.permit(
+      :enabled,
+      :endpoint,
+      :bucket,
+      :region,
+      :access_key_id,
+      :secret_access_key,
+      :force_path_style
+    )
+
+    boolean_type = ActiveModel::Type::Boolean.new
+
+    {
+      enabled: boolean_type.cast(permitted[:enabled]),
+      endpoint: permitted[:endpoint].to_s.strip.presence || current_setting.endpoint,
+      bucket: permitted[:bucket].to_s.strip.presence || current_setting.bucket,
+      region: permitted[:region].to_s.strip.presence || current_setting.region,
+      access_key_id: permitted[:access_key_id].to_s.strip.presence || current_setting.access_key_id,
+      secret_access_key: permitted[:secret_access_key].to_s.strip.presence || current_setting.secret_access_key,
+      force_path_style: boolean_type.cast(permitted[:force_path_style])
+    }
   end
 end

@@ -1,29 +1,41 @@
+html,
+body,
+#app {
+  height: 100%;
+  overflow: hidden;
+}
+
 .admin-theme-root {
   --admin-header-height: 74px;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+  overscroll-behavior: none;
   background: linear-gradient(180deg, #f8fbff 0%, var(--admin-layout-background) 100%);
   color: #0f172a;
 }
 
 .admin-shell {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: transparent;
 }
 
 .admin-layout {
-  min-height: 100vh;
+  height: calc(100vh - var(--admin-header-height));
+  min-height: calc(100vh - var(--admin-header-height));
   background: transparent;
-  align-items: flex-start;
-  padding-top: var(--admin-header-height);
+  margin-top: var(--admin-header-height);
+  overflow: hidden;
 }
 
 .admin-sider.ant-layout-sider {
   display: flex;
   flex-direction: column;
-  position: sticky;
+  position: fixed;
   top: var(--admin-header-height);
-  align-self: flex-start;
+  left: 0;
   height: calc(100vh - var(--admin-header-height));
+  width: 264px !important;
   overflow: hidden;
   background: linear-gradient(180deg, var(--admin-sidebar-gradient-start) 0%, var(--admin-sidebar-gradient-end) 100%);
   padding: 22px 18px 20px;
@@ -36,6 +48,7 @@
   flex: 1;
   flex-direction: column;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   scrollbar-width: none;
 }
 
@@ -196,6 +209,7 @@
   background: linear-gradient(90deg, var(--admin-sidebar-gradient-start) 0%, var(--admin-sidebar-gradient-end) 100%);
   box-shadow: none;
   line-height: normal;
+  overscroll-behavior: contain;
 }
 
 .admin-header.ant-layout-header::before {
@@ -401,12 +415,46 @@
 }
 
 .admin-main-layout {
-  min-height: calc(100vh - var(--admin-header-height));
+  margin-left: 264px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   background: transparent;
 }
 
 .admin-content.ant-layout-content {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 24px 24px 32px;
+}
+
+.admin-global-loading-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  background: rgba(245, 248, 252, 0.66);
+  backdrop-filter: blur(1px);
+}
+
+.admin-global-loading-panel {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  min-width: 180px;
+  padding: 20px 22px;
+  border: 1px solid var(--admin-weak-border);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: var(--admin-soft-shadow);
+}
+
+.admin-global-loading-text {
+  color: #334155 !important;
 }
 
 .admin-page-bar {
@@ -731,6 +779,56 @@
   align-content: start;
 }
 
+.admin-minio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.admin-search-field-stack {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 0;
+}
+
+.admin-file-input {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--admin-weak-border);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.admin-drag-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-drag-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-weak-border);
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: move;
+}
+
+.admin-drag-handle {
+  width: 24px;
+  color: #64748b;
+  font-weight: 700;
+  text-align: center;
+}
+
+.admin-permission-template-bar {
+  margin-bottom: 12px;
+}
+
 .admin-risk-item,
 .admin-list-item,
 .admin-setting-item {
@@ -970,6 +1068,7 @@
   .admin-bottom-grid,
   .admin-link-grid,
   .admin-theme-preview-grid,
+  .admin-minio-grid,
   .admin-auth-shell {
     grid-template-columns: 1fr;
   }
@@ -978,6 +1077,10 @@
 @media (max-width: 992px) {
   .admin-sider.ant-layout-sider {
     display: none;
+  }
+
+  .admin-main-layout {
+    margin-left: 0;
   }
 
   .admin-header.ant-layout-header {
@@ -1003,7 +1106,7 @@
   }
 
   .admin-layout {
-    padding-top: var(--admin-header-height);
+    margin-top: var(--admin-header-height);
   }
 
   .admin-trend-summary {

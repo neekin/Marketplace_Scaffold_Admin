@@ -1,6 +1,9 @@
 import { DashboardPage } from "@/admin/page-components"
 import type { DashboardPageProps } from "@/admin/types"
+import { withRoutePermissionGuard } from "@/admin/withRoutePermissionGuard"
 
-export default function Dashboard(props: DashboardPageProps) {
+function Dashboard(props: DashboardPageProps) {
   return <DashboardPage {...props} />
 }
+
+export default withRoutePermissionGuard(Dashboard, "dashboard")

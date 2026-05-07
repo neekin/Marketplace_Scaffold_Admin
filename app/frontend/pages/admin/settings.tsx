@@ -1,6 +1,9 @@
 import { SettingsPage } from "@/admin/page-components"
 import type { SettingsPageProps } from "@/admin/types"
+import { withRoutePermissionGuard } from "@/admin/withRoutePermissionGuard"
 
-export default function Settings(props: SettingsPageProps) {
+function Settings(props: SettingsPageProps) {
   return <SettingsPage {...props} />
 }
+
+export default withRoutePermissionGuard(Settings, "settings")

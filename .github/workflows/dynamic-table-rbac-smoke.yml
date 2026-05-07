@@ -1,0 +1,88 @@
+name: Dynamic Table RBAC Smoke (SQLite / PostgreSQL / MySQL)
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+jobs:
+  dynamic_table_rbac_smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - db: sqlite
+            database_url: sqlite3:storage/test.sqlite3
+            bundle_gemfile: Gemfile
+          - db: postgres
+            database_url: postgresql://postgres:postgres@127.0.0.1:5432/marketplace_scaffold_admin_test
+            bundle_gemfile: Gemfile.pg
+          - db: mysql
+            database_url: mysql2://root:root@127.0.0.1:3306/marketplace_scaffold_admin_test
+            bundle_gemfile: Gemfile.mysql
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: marketplace_scaffold_admin_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d marketplace_scaffold_admin_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: marketplace_scaffold_admin_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+      - name: Install dependencies
+        env:
+          BUNDLE_GEMFILE: ${{ matrix.bundle_gemfile }}
+        run: bundle install
+
+      - name: Prepare database
+        env:
+          RAILS_ENV: test
+          DATABASE_URL: ${{ matrix.database_url }}
+          BUNDLE_GEMFILE: ${{ matrix.bundle_gemfile }}
+        run: |
+          bin/rails db:drop db:create db:schema:load
+
+      - name: Run dynamic table RBAC smoke tests
+        env:
+          RAILS_ENV: test
+          DATABASE_URL: ${{ matrix.database_url }}
+          BUNDLE_GEMFILE: ${{ matrix.bundle_gemfile }}
+        run: >
+          bin/rails test
+          test/policies/dynamic_table_row_policy_test.rb
+          test/models/data_permission_rule_test.rb
+          test/models/dynamic_table_relation_test.rb
+          test/models/dynamic_table_row_test.rb
+          test/services/dynamic_table_field_permission_resolver_test.rb
+          test/services/dynamic_table_row_serializer_test.rb
+          test/services/dynamic_table_search_filter_policy_test.rb
+          test/services/dynamic_table_writable_data_builder_test.rb
+          test/services/dynamic_table_query_builder_test.rb
+          test/controllers/dynamic_tables_controller_test.rb
