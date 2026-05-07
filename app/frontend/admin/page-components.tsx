@@ -27,6 +27,8 @@ import {
   Modal,
   Result,
   Popconfirm,
+  Row,
+  Col,
   Select,
   Space,
   Statistic,
@@ -82,29 +84,40 @@ function RichTextEditor({
   onChange?: (value: string) => void
 }) {
   const inputId = `${id}-input`
-  const editorRef = useRef<(HTMLElement & { editor?: { loadHTML: (html: string) => void }, value?: string }) | null>(null)
+  const editorRef = useRef<any>(null)
+
+  useEffect(() => {
+    const editor = editorRef.current
+    if (!editor) return
+
+    const handleChange = (event: any) => {
+      const newValue = event.target.value
+      onChange?.(newValue || "")
+    }
+
+    editor.addEventListener("trix-change", handleChange)
+    return () => {
+      editor.removeEventListener("trix-change", handleChange)
+    }
+  }, [onChange])
 
   useEffect(() => {
     const editor = editorRef.current
     if (!editor?.editor) return
     const nextValue = value || ""
-    if ((editor.value || "") === nextValue) return
+    if (editor.value === nextValue) return
 
     editor.editor.loadHTML(nextValue)
   }, [value])
 
   return (
     <div className="admin-rich-text-editor">
-      <input id={inputId} type="hidden" value={value || ""} onChange={() => undefined} />
+      <input id={inputId} type="hidden" value={value || ""} readOnly />
       {React.createElement("trix-editor", {
         ref: editorRef,
         input: inputId,
         placeholder,
         class: "trix-content admin-trix-editor",
-        onTrixChange: (event: Event) => {
-          const editor = event.target as HTMLElement & { value?: string }
-          onChange?.(editor.value || "")
-        },
       })}
     </div>
   )
@@ -3942,7 +3955,7 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
     if ((field.fieldType === "text" || field.fieldType === "long_text" || field.fieldType === "json") && maxLength !== undefined) {
       commonRules.push({ max: maxLength, message: `${field.label}长度不能超过${maxLength}` })
     }
-    if ((field.fieldType === "integer" || field.fieldType === "decimal") && minValue !== undefined) {
+    if ((field.fieldType === "integer" || field.fieldType === "decimal") && minValue != null) {
       commonRules.push({
         validator: async (_rule: unknown, value: unknown) => {
           if (value === undefined || value === null || value === "") return
@@ -3950,7 +3963,7 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
         },
       })
     }
-    if ((field.fieldType === "integer" || field.fieldType === "decimal") && maxValue !== undefined) {
+    if ((field.fieldType === "integer" || field.fieldType === "decimal") && maxValue != null) {
       commonRules.push({
         validator: async (_rule: unknown, value: unknown) => {
           if (value === undefined || value === null || value === "") return
@@ -4158,7 +4171,15 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
       title: "创建时间",
       dataIndex: "createdAt",
       key: "createdAt",
-      width: 180,
+      width: 170,
+      render: (text: string) => dayjs(text).format("YYYY-MM-DD HH:mm:ss"),
+    },
+    {
+      title: "更新时间",
+      dataIndex: "updatedAt",
+      key: "updatedAt",
+      width: 170,
+      render: (text: string) => dayjs(text).format("YYYY-MM-DD HH:mm:ss"),
     },
     {
       title: "操作",
@@ -4195,145 +4216,125 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
     },
   ]
 
-  const searchItems = searchableFields.map((field) => {
-    if (field.fieldType === "select") {
+  const [searchExpanded, setSearchExpanded] = useState(false)
+
+  function renderSearchItem(field: DynamicTableDataPageProps["table"]["fields"][number]) {
+    const label = field.label
+    const placeholder = `搜索${label}...`
+
+    if (field.fieldType === "date" || field.fieldType === "datetime") {
       return (
-        <div key={`search-${field.id}`} className="admin-search-field-stack">
-          <Form.Item label={field.label} name={field.key}>
-            <Select
-              allowClear
-              mode="multiple"
-              maxTagCount="responsive"
-              options={field.fieldOptions.selectOptions.map((option) => ({ label: option, value: option }))}
-              placeholder={`筛选${field.label}（可多选）`}
+        <Col xs={24} sm={12} md={8} lg={6} key={`search-${field.id}`}>
+          <Form.Item label={label} name={field.key}>
+            <DatePicker.RangePicker
+              style={{ width: "100%" }}
+              showTime={field.fieldType === "datetime"}
+              presets={dateRangePresets}
             />
           </Form.Item>
-          <Form.Item name={`${field.key}__select_mode`} initialValue="any">
-            <Select
-              options={[
-                { label: "任一命中", value: "any" },
-                { label: "必须全部命中", value: "all" },
-                { label: "排除所选值", value: "none" },
-              ]}
-            />
-          </Form.Item>
-        </div>
+        </Col>
       )
     }
-    if (field.fieldType === "boolean") {
-      return (
-        <Form.Item key={`search-${field.id}`} label={field.label} name={field.key}>
-          <Select
-            allowClear
-            options={[
-              { label: "是", value: "true" },
-              { label: "否", value: "false" },
-            ]}
-            placeholder={`搜索${field.label}`}
-          />
-        </Form.Item>
-      )
-    }
-    if (field.fieldType === "date") {
-      return (
-        <Form.Item key={`search-${field.id}`} label={field.label} name={field.key}>
-          <DatePicker.RangePicker style={{ width: "100%" }} presets={dateRangePresets} />
-        </Form.Item>
-      )
-    }
-    if (field.fieldType === "datetime") {
-      return (
-        <Form.Item key={`search-${field.id}`} label={field.label} name={field.key}>
-          <DatePicker.RangePicker style={{ width: "100%" }} showTime presets={dateRangePresets} />
-        </Form.Item>
-      )
-    }
+
     if (field.fieldType === "integer" || field.fieldType === "decimal") {
       if (isReferenceField(field)) {
-        const referenceMeta = referenceMetaByField[field.key]
-        const referenceLoading = Boolean(referenceLoadingByField[field.key])
         return (
-          <Form.Item key={`search-${field.id}`} label={field.label} name={field.key}>
-            <Select
-              allowClear
-              showSearch
-              filterOption={false}
-              loading={referenceLoading}
-              optionFilterProp="label"
-              mode="multiple"
-              maxTagCount="responsive"
-              options={fieldReferenceOptions(field.key).map((option) => ({ label: option.label, value: option.value }))}
-              placeholder={`筛选${field.label}`}
-              onOpenChange={(open) => {
-                if (!open) return
-                if (fieldReferenceOptions(field.key).length > 0) return
-                void fetchReferenceOptions(field.key)
-              }}
-              onSearch={(keyword) => {
-                void fetchReferenceOptions(field.key, keyword, 1, false)
-              }}
-              onPopupScroll={(event) => {
-                const target = event.target as HTMLElement
-                const nearBottom = target.scrollTop + target.clientHeight >= target.scrollHeight - 16
-                if (!nearBottom) return
-                if (!referenceMeta?.hasMore) return
-                if (referenceLoading) return
-                void fetchReferenceOptions(field.key, referenceMeta.query, referenceMeta.page, true)
-              }}
-            />
-          </Form.Item>
+          <Col xs={24} sm={12} md={8} lg={6} key={`search-${field.id}`}>
+            <Form.Item label={label} name={field.key}>
+              <Select
+                mode="multiple"
+                allowClear
+                placeholder={placeholder}
+                loading={Boolean(referenceLoadingByField[field.key])}
+                options={fieldReferenceOptions(field.key).map((option) => ({ label: option.label, value: option.value }))}
+                onOpenChange={(open) => {
+                  if (open && fieldReferenceOptions(field.key).length === 0) {
+                    void fetchReferenceOptions(field.key)
+                  }
+                }}
+              />
+            </Form.Item>
+          </Col>
         )
       }
 
       return (
-        <div key={`search-${field.id}`} className="admin-search-field-stack">
-          <Form.Item label={field.label}>
-            <Input.Group compact>
+        <Col xs={24} sm={12} md={8} lg={6} key={`search-${field.id}`}>
+          <Form.Item label={label}>
+            <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
               <Form.Item name={[field.key, "min"]} noStyle>
-                <InputNumber style={{ width: "32%" }} placeholder="最小值" />
+                <InputNumber placeholder="Min" style={{ flex: 1 }} />
               </Form.Item>
-              <span style={{ display: "inline-block", width: "4%", textAlign: "center", lineHeight: "32px" }}>-</span>
+              <span style={{ color: "#d9d9d9" }}>-</span>
               <Form.Item name={[field.key, "max"]} noStyle>
-                <InputNumber style={{ width: "32%" }} placeholder="最大值" />
+                <InputNumber placeholder="Max" style={{ flex: 1 }} />
               </Form.Item>
-              <span style={{ display: "inline-block", width: "4%", textAlign: "center", lineHeight: "32px" }}>/</span>
-              <Form.Item name={[field.key, "eq"]} noStyle>
-                <InputNumber style={{ width: "28%" }} placeholder="精确值" />
-              </Form.Item>
-            </Input.Group>
+            </div>
           </Form.Item>
-        </div>
+        </Col>
       )
     }
 
-    if (field.fieldType === "text" || field.fieldType === "long_text" || field.fieldType === "json" || field.fieldType === "file") {
+    if (field.fieldType === "select") {
       return (
-        <div key={`search-${field.id}`} className="admin-search-field-stack">
-          <Form.Item label={field.label} name={field.key}>
-            <Input placeholder={`搜索${field.label}`} />
+        <Col xs={24} sm={12} md={8} lg={6} key={`search-${field.id}`}>
+          <Form.Item label={label}>
+            <Input.Group compact style={{ display: "flex" }}>
+              <Form.Item name={`${field.key}__select_mode`} noStyle initialValue="any">
+                <Select style={{ width: "80px" }}>
+                  <Select.Option value="any">包含</Select.Option>
+                  <Select.Option value="all">全匹配</Select.Option>
+                </Select>
+              </Form.Item>
+              <Form.Item name={field.key} noStyle>
+                <Select
+                  mode="multiple"
+                  style={{ flex: 1 }}
+                  placeholder={placeholder}
+                  options={field.fieldOptions.selectOptions.map((opt) => ({ label: opt, value: opt }))}
+                />
+              </Form.Item>
+            </Input.Group>
           </Form.Item>
-          <Form.Item name={`${field.key}__text_mode`} initialValue="contains">
-            <Select
-              options={[
-                { label: "包含", value: "contains" },
-                { label: "精确匹配", value: "equals" },
-                { label: "前缀匹配", value: "starts_with" },
-                { label: "后缀匹配", value: "ends_with" },
-              ]}
-            />
+        </Col>
+      )
+    }
+
+    if (field.fieldType === "boolean") {
+      return (
+        <Col xs={24} sm={12} md={8} lg={6} key={`search-${field.id}`}>
+          <Form.Item label={label} name={field.key}>
+            <Select allowClear placeholder="全部状态">
+              <Select.Option value="true">是 / True</Select.Option>
+              <Select.Option value="false">否 / False</Select.Option>
+            </Select>
           </Form.Item>
-        </div>
+        </Col>
       )
     }
 
     return (
-      <Form.Item key={`search-${field.id}`} label={field.label} name={field.key}>
-        <Input placeholder={`搜索${field.label}`} />
-      </Form.Item>
+      <Col xs={24} sm={12} md={8} lg={6} key={`search-${field.id}`}>
+        <Form.Item label={label}>
+          <Input.Group compact style={{ display: "flex" }}>
+            <Form.Item name={`${field.key}__text_mode`} noStyle initialValue="contains">
+              <Select style={{ width: "80px" }}>
+                <Select.Option value="contains">模糊</Select.Option>
+                <Select.Option value="equals">精确</Select.Option>
+                <Select.Option value="starts_with">开头</Select.Option>
+              </Select>
+            </Form.Item>
+            <Form.Item name={field.key} noStyle>
+              <Input placeholder={placeholder} allowClear />
+            </Form.Item>
+          </Input.Group>
+        </Form.Item>
+      </Col>
     )
-  })
+  }
 
-  const searchableFieldCount = searchableFields.length
+  const visibleSearchFields = searchExpanded ? searchableFields : searchableFields.slice(0, 3)
+  const hasMoreSearchFields = searchableFields.length > 3
 
   return (
     <AdminLayout
@@ -4371,7 +4372,7 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
               <Tag bordered={false}>Schema v{selectedTable.schemaVersion}</Tag>
               <Tag bordered={false}>字段 {selectedTable.fields.length}</Tag>
               <Tag bordered={false}>当前展示 {selectedTable.rows.length} 行</Tag>
-              <Tag bordered={false}>可搜索字段 {searchableFieldCount}</Tag>
+              <Tag bordered={false}>可搜索字段 {searchableFields.length}</Tag>
             </Space>
           </Form>
         </Card>
@@ -4390,11 +4391,12 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
         </Card>
       </div>
 
-      <Card className="admin-card" bordered={false} title="搜索栏（按可筛选字段生成）" extra={<Tag bordered={false}>Search</Tag>}>
-        {searchItems.length > 0 ? (
+      <Card className="admin-card" bordered={false} title="筛选过滤" style={{ marginBottom: "24px" }}>
+        {searchableFields.length > 0 ? (
           <Form
             form={searchForm}
             layout="vertical"
+            className="admin-search-form"
             onFinish={(values: Record<string, unknown>) => {
               const searchPayload = buildSearchPayload(values)
               router.get(
@@ -4404,24 +4406,34 @@ export function DynamicTableDataPage(props: DynamicTableDataPageProps) {
               )
             }}
           >
-            <div className="admin-minio-grid">
-              {searchItems}
+            <Row gutter={[16, 0]}>
+              {visibleSearchFields.map((field) => renderSearchItem(field))}
+            </Row>
+            <div style={{ textAlign: "center", marginTop: "8px", paddingTop: "16px", borderTop: "1px dashed #f0f0f0" }}>
+              <Space size="large">
+                <Button type="primary" htmlType="submit" style={{ minWidth: "100px" }}>
+                  查询
+                </Button>
+                <Button
+                  onClick={() => {
+                    searchForm.resetFields()
+                    router.get(
+                      `/dynamic-tables/${selectedTable.id}/data`,
+                      {},
+                      { preserveScroll: true, preserveState: true, replace: true },
+                    )
+                  }}
+                  style={{ minWidth: "100px" }}
+                >
+                  重置
+                </Button>
+                {hasMoreSearchFields && (
+                  <Button type="link" onClick={() => setSearchExpanded(!searchExpanded)}>
+                    {searchExpanded ? "收起高级筛选" : "展开更多筛选"}
+                  </Button>
+                )}
+              </Space>
             </div>
-            <Space>
-              <Button type="primary" htmlType="submit">搜索</Button>
-              <Button
-                onClick={() => {
-                  searchForm.resetFields()
-                  router.get(
-                    `/dynamic-tables/${selectedTable.id}/data`,
-                    {},
-                    { preserveScroll: true, preserveState: true, replace: true },
-                  )
-                }}
-              >
-                清空
-              </Button>
-            </Space>
           </Form>
         ) : (
           <Empty description="当前没有配置“可搜索”的字段，请到字段设计页开启字段的“允许搜索”开关。" />

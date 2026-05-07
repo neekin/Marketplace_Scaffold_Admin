@@ -788,7 +788,8 @@ class DynamicTablesController < InertiaController
         {
           id: row.id,
           data: apply_field_read_permissions ? row_serializer.serialize(row, fields: visible_fields) : row.data,
-          createdAt: row.created_at.strftime("%Y-%m-%d %H:%M:%S")
+          createdAt: row.created_at.to_i * 1000,
+          updatedAt: row.updated_at.to_i * 1000
         }
       end
     }

@@ -350,6 +350,7 @@ export interface DynamicRowRecord {
   id: number
   data: Record<string, unknown>
   createdAt: string
+  updatedAt: string
 }
 
 export interface DynamicTableRecord {

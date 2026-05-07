@@ -279,16 +279,39 @@ class ApplicationController < ActionController::Base
     Rails.logger.error("[ApplicationController] #{exception.class}: #{exception.message}")
     Rails.logger.error(exception.backtrace&.first(10)&.join("\n"))
 
-    render inertia: "errors/internal_server_error", props: {
-      activeNavKey: nil,
-      pageTitle: "500 错误页",
-      pageSubtitle: "当前请求没有成功完成，请稍后再试",
-      statusCode: "500",
-      resultTitle: "服务开了个小差",
-      resultSubtitle: "当前请求没有成功完成。你可以先回到后台首页，或者稍后再重试。",
-      primaryAction: { label: "返回仪表盘", path: dashboard_path },
-      secondaryAction: { label: "进入系统设置", path: settings_path }
-    }, status: :internal_server_error
+    if request.xhr? || request.format.json?
+      if inertia_request?
+        render inertia: "errors/internal_server_error", props: {
+          activeNavKey: nil,
+          pageTitle: "500 错误页",
+          pageSubtitle: "当前请求没有成功完成，请稍后再试",
+          statusCode: "500",
+          resultTitle: "服务开了个小差",
+          resultSubtitle: "当前请求没有成功完成。你可以先回到后台首页，或者稍后再重试。",
+          primaryAction: { label: "返回仪表盘", path: dashboard_path },
+          secondaryAction: { label: "进入系统设置", path: settings_path }
+        }, status: :internal_server_error
+      else
+        render json: { error: "Internal Server Error", message: exception.message }, status: :internal_server_error
+      end
+    else
+      # For standard HTML requests, we still want to show the Inertia error page
+      # as it acts as our general error UI.
+      render inertia: "errors/internal_server_error", props: {
+        activeNavKey: nil,
+        pageTitle: "500 错误页",
+        pageSubtitle: "当前请求没有成功完成，请稍后再试",
+        statusCode: "500",
+        resultTitle: "服务开了个小差",
+        resultSubtitle: "当前请求没有成功完成。你可以先回到后台首页，或者稍后再重试。",
+        primaryAction: { label: "返回仪表盘", path: dashboard_path },
+        secondaryAction: { label: "进入系统设置", path: settings_path }
+      }, status: :internal_server_error
+    end
+  end
+
+  def inertia_request?
+    request.headers["X-Inertia"].present?
   end
 
   def render_forbidden_by_policy(exception)
